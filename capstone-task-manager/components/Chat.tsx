@@ -10,8 +10,25 @@ function extractTaskLines(text: string): string[] {
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => /^(\d+[.)]|[-*•])\s+/.test(line))
-    .map((line) => line.replace(/^(\d+[.)]|[-*•])\s+/, "").trim())
+    .map((line) =>
+      line
+        .replace(/^(\d+[.)]|[-*•])\s+/, "")
+        .replace(/\*\*/g, "")
+        .trim()
+    )
     .filter(Boolean);
+}
+
+// Renders **bold** as <strong>. No markdown library and no
+// dangerouslySetInnerHTML, so there is no XSS risk.
+function renderInline(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((chunk, i) =>
+    chunk.length > 4 && chunk.startsWith("**") && chunk.endsWith("**") ? (
+      <strong key={i}>{chunk.slice(2, -2)}</strong>
+    ) : (
+      chunk
+    )
+  );
 }
 
 // ---- Server tool renderer (scoreTaskPriority) ----
@@ -273,7 +290,7 @@ export function Chat() {
                       if (part.type === "text") {
                         return (
                           <div key={i} className="chat-bubble">
-                            {part.text}
+                            {renderInline(part.text)}
                           </div>
                         );
                       }
@@ -400,6 +417,6 @@ export function Chat() {
           )}
         </form>
       </div>
-    </div >
+    </div>
   );
 }
